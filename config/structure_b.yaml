@@ -1,0 +1,97 @@
+behaviors:
+  EvacAgent:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 4096
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+
+    network_settings:
+      normalize: true
+      hidden_units: 128
+      num_layers: 2
+
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+
+    max_steps: 500000
+    time_horizon: 64
+    summary_freq: 5000
+
+# Structure B — Obstacle First Curriculum
+# Stage 0: 10x10 empty room       (Learn basic navigation)
+# Stage 1: 10x10 with 3 obstacles  (Introduce obstacle avoidance)
+# Stage 2: 15x15 with 7 obstacles  (Scale up space, maintain density)
+# Stage 3: 20x20 with 12 obstacles (Realistic evacuation scenario)
+
+environment_parameters:
+  room_size:
+    curriculum:
+      - name: Stage0_10x10_empty
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.85
+          min_lesson_length: 500
+        value: 10.0
+
+      - name: Stage1_10x10_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.80
+          min_lesson_length: 500
+        value: 10.0
+
+      - name: Stage2_15x15_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.78
+          min_lesson_length: 500
+        value: 15.0
+
+      - name: Stage3_20x20_obstacles
+        value: 20.0
+
+  obstacle_density:
+    curriculum:
+      - name: Stage0_no_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.85
+          min_lesson_length: 500
+        value: 0.0
+
+      - name: Stage1_with_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.80
+          min_lesson_length: 500
+        value: 0.17        # Spawns exactly 3 obstacles in 10x10
+
+      - name: Stage2_with_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          signal_smoothing: true
+          threshold: 0.78
+          min_lesson_length: 500
+        value: 0.26        # Spawns exactly 7 obstacles in 15x15
+
+      - name: Stage3_with_obstacles
+        value: 0.33        # Spawns exactly 12 obstacles in 20x20

@@ -1,0 +1,91 @@
+behaviors:
+  EvacAgent:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 4096
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+
+    network_settings:
+      normalize: true
+      hidden_units: 128
+      num_layers: 2
+
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+
+    max_steps: 500000
+    time_horizon: 64
+    summary_freq: 5000
+
+# Structure A — Size First Curriculum
+# Stage 0: 10x10 empty room
+# Stage 1: 15x15 empty room
+# Stage 2: 20x20 empty room
+# Stage 3: 20x20 with obstacles
+
+environment_parameters:
+  room_size:
+    curriculum:
+      - name: Stage0_10x10_empty
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.9
+          min_lesson_length: 100
+        value: 10.0
+
+      - name: Stage1_15x15_empty
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.93
+          min_lesson_length: 100
+        value: 15.0
+
+      - name: Stage2_20x20_empty
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.95
+          min_lesson_length: 100
+        value: 20.0
+
+      - name: Stage3_20x20_obstacles
+        value: 20.0
+
+  obstacle_density:
+    curriculum:
+      - name: Stage0_no_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.9
+          min_lesson_length: 100
+        value: 0.0
+
+      - name: Stage1_no_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.93
+          min_lesson_length: 100
+        value: 0.0
+
+      - name: Stage2_no_obstacles
+        completion_criteria:
+          measure: reward
+          behavior: EvacAgent
+          threshold: 0.95
+          min_lesson_length: 100
+        value: 0.0
+
+      - name: Stage3_with_obstacles
+        value: 0.2
